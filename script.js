@@ -3,8 +3,9 @@
    Connects to backend at http://localhost:5000
    ═══════════════════════════════════════ */
 
-const API = 'https://skill-swap-hub-04n6.onrender.com/api';
-
+const API = window.location.hostname === 'localhost'
+  ? 'http://localhost:5000/api'
+  : 'https://skill-swap-hub-04n6.onrender.com/';
 /* ─────────────────────────────────────
    AUTH STATE
 ───────────────────────────────────── */
