@@ -3,7 +3,7 @@
    Connects to backend at http://localhost:5000
    ═══════════════════════════════════════ */
 
-const API = 'http://localhost:5000/api';
+const API = 'https://skill-swap-hub-04n6.onrender.com/api';
 
 /* ─────────────────────────────────────
    AUTH STATE
