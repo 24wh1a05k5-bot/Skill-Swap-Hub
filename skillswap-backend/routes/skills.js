@@ -1,26 +1,46 @@
 const express = require('express');
-const router = express.Router();
 const Skill = require('../models/Skill');
+const auth = require('../middleware/auth');
 
-// GET all skills
+const router = express.Router();
+
+// GET /api/skills?limit=12&category=...&search=...
 router.get('/', async (req, res) => {
   try {
-    const skills = await Skill.find();
-    res.json(skills);
+    const { category, search } = req.query;
+    const limit = Math.min(parseInt(req.query.limit) || 12, 50);
+
+    const filter = {};
+    if (category) filter.category = category;
+    if (search) filter.title = { $regex: search, $options: 'i' };
+
+    const skills = await Skill.find(filter)
+      .populate('user', 'name university')
+      .sort({ createdAt: -1 })
+      .limit(limit);
+
+    res.json({ success: true, skills });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ success: false, message: 'Server error.' });
   }
 });
 
-// POST add skill
-router.post('/', async (req, res) => {
+// POST /api/skills (login required)
+router.post('/', auth, async (req, res) => {
   try {
-    const { name, description, userId } = req.body;
-    const skill = new Skill({ name, description, userId });
-    await skill.save();
-    res.status(201).json({ message: 'Skill added', skill });
+    const { title, category, type, level, description } = req.body;
+    if (!title || !category)
+      return res.status(400).json({ success: false, message: 'Title and category are required.' });
+
+    const skill = await Skill.create({
+      title, category, type, level, description,
+      user: req.user.id || req.user._id
+    });
+    res.status(201).json({ success: true, skill });
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    console.error(err);
+    res.status(400).json({ success: false, message: err.message });
   }
 });
 
