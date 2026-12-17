@@ -12,7 +12,7 @@ router.get('/', async (req, res) => {
 
     const filter = {};
     if (category) filter.category = category;
-    if (search) filter.title = { $regex: search, $options: 'i' };
+    if (search) filter.title = { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
 
     const skills = await Skill.find(filter)
       .populate('user', 'name university')
@@ -26,17 +26,22 @@ router.get('/', async (req, res) => {
   }
 });
 
-// POST /api/skills (login required)
+// POST /api/skills  (login required)
 router.post('/', auth, async (req, res) => {
   try {
-    const { title, category, type, level, description } = req.body;
+    const { title, category, description } = req.body;
     if (!title || !category)
       return res.status(400).json({ success: false, message: 'Title and category are required.' });
 
+    // Normalise so dropdown values like "Offer" or "teach" never fail validation
+    const raw = String(req.body.type || 'offer').toLowerCase();
+    const type = ['request', 'learn', 'seeking', 'want'].includes(raw) ? 'request' : 'offer';
+    const level = req.body.level || 'Beginner';
+
     const skill = await Skill.create({
-      title, category, type, level, description,
-      user: req.user.id || req.user._id
+      title, category, type, level, description, user: req.user.id
     });
+
     res.status(201).json({ success: true, skill });
   } catch (err) {
     console.error(err);

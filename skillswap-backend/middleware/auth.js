@@ -1,27 +1,18 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
 
-const protect = async (req, res, next) => {
-  let token;
-
-  if (req.headers.authorization?.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  }
+module.exports = function auth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
 
   if (!token) {
-    return res.status(401).json({ success: false, message: 'Not authorized — no token' });
+    return res.status(401).json({ success: false, message: 'Not logged in.' });
   }
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = await User.findById(decoded.id);
-    if (!req.user) {
-      return res.status(401).json({ success: false, message: 'User not found' });
-    }
+    req.user = { id: decoded.id };
     next();
-  } catch (err) {
-    return res.status(401).json({ success: false, message: 'Token invalid or expired' });
+  } catch {
+    res.status(401).json({ success: false, message: 'Invalid or expired token.' });
   }
 };
-
-module.exports = protect;

@@ -13,5 +13,5 @@ module.exports = function getDiscriminatorByKey(discriminators, key) {
   if (discriminators == null || key == null) {
     return null;
   }
-  return Object.prototype.hasOwnProperty.call(discriminators, key) ? discriminators[key] : null;
+  return Object.hasOwn(discriminators, key) ? discriminators[key] : null;
 };
